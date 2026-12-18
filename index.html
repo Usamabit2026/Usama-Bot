@@ -1,26 +1,81 @@
 
-document.addEventListener("DOMContentLoaded", function () {
-  const buttons = document.querySelectorAll("button");
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>USAMA BOT</title>
+<style>
+body {
+  background: #101827;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: 20px;
+}
+.panel {
+  background: #1e293b;
+  padding: 25px;
+  border-radius: 15px;
+  margin: 20px auto;
+  max-width: 400px;
+}
+button {
+  background: #16a34a;
+  color: white;
+  border: none;
+  padding: 14px 25px;
+  border-radius: 8px;
+  font-size: 16px;
+  margin: 10px;
+}
+input {
+  padding: 12px;
+  width: 80%;
+}
+</style>
+</head>
+<body>
 
-  buttons.forEach(function (button) {
-    if (button.textContent.includes("Generate Demo")) {
-      button.addEventListener("click", function () {
-        const signals = ["UP", "DOWN", "WAIT"];
-        const signal = signals[Math.floor(Math.random() * signals.length)];
+<h1>USAMA BOT</h1>
+<p>Trading Dashboard</p>
 
-        let result = document.getElementById("demo-result");
+<div class="panel">
+<h2>License Verification</h2>
+<input id="license" placeholder="Enter License Key">
+<br>
+<button onclick="verifyLicense()">Verify License</button>
+<p id="license-result">Please enter your license key.</p>
+</div>
 
-        if (!result) {
-          result = document.createElement("h2");
-          result.id = "demo-result";
-          button.insertAdjacentElement("afterend", result);
-        }
+<div class="panel">
+<h2>Quotex Demo Signal</h2>
+<p>Pair: EUR/USD</p>
+<p>Time: 1 Minute</p>
+<button onclick="generateDemo()">Generate Demo</button>
+<h2 id="demo-result">WAIT</h2>
+<p>Educational demo only. Not a real prediction.</p>
+</div>
 
-        result.textContent = "DEMO SIGNAL: " + signal;
-      });
-    }
-  });
+<div class="panel">
+<h2>Admin Panel</h2>
+<p>Admin tools will be connected securely through Supabase.</p>
+</div>
 
-  console.log("USAMA BOT READY");
-});
+<script>
+function verifyLicense() {
+  document.getElementById("license-result").textContent =
+    "License verification is not connected yet.";
+}
 
+function generateDemo() {
+  const signals = ["UP", "DOWN", "WAIT"];
+  const signal = signals[Math.floor(Math.random() * signals.length)];
+  document.getElementById("demo-result").textContent =
+    "DEMO SIGNAL: " + signal;
+}
+console.log("USAMA BOT READY");
+</script>
+
+</body>
+</html>
