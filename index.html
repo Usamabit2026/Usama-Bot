@@ -5,76 +5,260 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>USAMA BOT</title>
+
 <style>
+* {
+  box-sizing: border-box;
+}
+
 body {
   background: #101827;
   color: white;
   font-family: Arial, sans-serif;
   text-align: center;
+  margin: 0;
   padding: 20px;
 }
-.panel {
+
+.container {
+  max-width: 450px;
+  margin: auto;
+}
+
+h1 {
+  color: #38bdf8;
+}
+
+.card {
   background: #1e293b;
-  padding: 25px;
-  border-radius: 15px;
-  margin: 20px auto;
-  max-width: 400px;
+  padding: 20px;
+  margin: 18px 0;
+  border-radius: 12px;
 }
-button {
-  background: #16a34a;
-  color: white;
-  border: none;
-  padding: 14px 25px;
-  border-radius: 8px;
-  font-size: 16px;
-  margin: 10px;
-}
+
 input {
-  padding: 12px;
-  width: 80%;
+  width: 100%;
+  padding: 13px;
+  border: none;
+  border-radius: 7px;
+  margin: 12px 0;
+  font-size: 16px;
+}
+
+button {
+  width: 100%;
+  padding: 13px;
+  border: none;
+  border-radius: 7px;
+  background: #0ea5e9;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 8px;
+}
+
+button:disabled {
+  opacity: 0.6;
+}
+
+#dashboard {
+  display: none;
+}
+
+#admin {
+  margin-top: 20px;
+}
+
+#status {
+  margin-top: 12px;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.signal {
+  font-size: 32px;
+  font-weight: bold;
+  margin: 15px;
+}
+
+.note {
+  color: #94a3b8;
+  font-size: 13px;
 }
 </style>
 </head>
+
 <body>
+
+<div class="container">
 
 <h1>USAMA BOT</h1>
 <p>Trading Dashboard</p>
 
-<div class="panel">
+<div class="card">
+
 <h2>License Verification</h2>
-<input id="license" placeholder="Enter License Key">
-<br>
-<button onclick="verifyLicense()">Verify License</button>
-<p id="license-result">Please enter your license key.</p>
+
+<input
+  type="text"
+  id="licenseKey"
+  placeholder="Enter Your License Key"
+>
+
+<button id="verifyButton" onclick="verifyLicense()">
+Verify License
+</button>
+
+<p id="status">Please enter your license key.</p>
+
 </div>
 
-<div class="panel">
+<div id="dashboard">
+
+<div class="card">
+
 <h2>Quotex Demo Signal</h2>
+
 <p>Pair: EUR/USD</p>
 <p>Time: 1 Minute</p>
-<button onclick="generateDemo()">Generate Demo</button>
-<h2 id="demo-result">WAIT</h2>
-<p>Educational demo only. Not a real prediction.</p>
+
+<div class="signal" id="demo-result">WAIT</div>
+
+<button onclick="generateDemo()">
+Generate Demo Signal
+</button>
+
+<p class="note">
+Educational demo only. Not a real prediction.
+</p>
+
 </div>
 
-<div class="panel">
+<div class="card" id="admin">
+
 <h2>Admin Panel</h2>
+
 <p>Admin tools will be connected securely through Supabase.</p>
+
+</div>
+
+</div>
+
 </div>
 
 <script>
-function verifyLicense() {
-  document.getElementById("license-result").textContent =
-    "License verification is not connected yet.";
+
+// SUPABASE SETTINGS
+
+const SUPABASE_URL =
+"https://urwacagrrbmusafjrlzr.supabase.co";
+
+const SUPABASE_KEY =
+"PASTE_YOUR_SUPABASE_PUBLISHABLE_KEY_HERE";
+
+
+// LICENSE VERIFICATION
+
+async function verifyLicense() {
+
+const key = document.getElementById("licenseKey").value.trim();
+
+const result = document.getElementById("status");
+const button = document.getElementById("verifyButton");
+
+document.getElementById("dashboard").style.display = "none";
+
+if (!key) {
+  result.innerText = "Please enter your license key.";
+  return;
 }
 
-function generateDemo() {
-  const signals = ["UP", "DOWN", "WAIT"];
-  const signal = signals[Math.floor(Math.random() * signals.length)];
-  document.getElementById("demo-result").textContent =
-    "DEMO SIGNAL: " + signal;
+if (SUPABASE_KEY.includes("PASTE_YOUR")) {
+  result.innerText = "Please add your Supabase Publishable Key.";
+  return;
 }
-console.log("USAMA BOT READY");
+
+result.innerText = "Checking license...";
+button.disabled = true;
+
+try {
+
+const response = await fetch(
+SUPABASE_URL +
+"/rest/v1/licenses?select=license_key,user_name,is_active,expires_at&license_key=eq." +
+encodeURIComponent(key),
+{
+method: "GET",
+headers: {
+"apikey": SUPABASE_KEY,
+"Authorization": "Bearer " + SUPABASE_KEY
+}
+}
+);
+
+if (!response.ok) {
+  throw new Error("Database connection failed.");
+}
+
+const data = await response.json();
+
+if (data.length === 0) {
+  result.innerText = "Invalid License Key!";
+  return;
+}
+
+const license = data[0];
+
+if (!license.is_active) {
+  result.innerText = "License is inactive!";
+  return;
+}
+
+if (
+license.expires_at &&
+new Date(license.expires_at) < new Date()
+) {
+  result.innerText = "License has expired!";
+  return;
+}
+
+result.innerText =
+"License Verified! Welcome " +
+(license.user_name || "User");
+
+document.getElementById("dashboard").style.display = "block";
+
+} catch (error) {
+
+result.innerText =
+"Connection error. Check Supabase settings.";
+
+console.error(error);
+
+} finally {
+
+button.disabled = false;
+
+}
+
+}
+
+
+// DEMO SIGNAL
+
+function generateDemo() {
+
+const signals = ["UP", "DOWN", "WAIT"];
+
+const randomSignal =
+signals[Math.floor(Math.random() * signals.length)];
+
+document.getElementById("demo-result").innerText =
+randomSignal;
+
+}
+
 </script>
 
 </body>
