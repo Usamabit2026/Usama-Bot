@@ -72,7 +72,8 @@ button {
 <section id="licenseSection">
 <h2>License Verification</h2>
 
-<input id="licenseKey" placeholder="Enter Your License Key">
+<input id="licenseKey"
+placeholder="Enter Your License Key">
 
 <button onclick="verifyLicense()">Verify License</button>
 
@@ -88,7 +89,9 @@ button {
 
 <div class="signal" id="signal">WAIT</div>
 
-<button onclick="generateSignal()">Generate Demo Signal</button>
+<button onclick="generateSignal()">
+Generate Demo Signal
+</button>
 
 <p class="note">
 Educational demo only. Not a real prediction.
@@ -104,10 +107,15 @@ Educational demo only. Not a real prediction.
 </div>
 
 <script>
+
 const SUPABASE_URL =
 "https://urwacagrrbmusafjrlzr.supabase.co";
-   body: JSON.stringify({ p_license_key: key })          
-const SUPABASE_KEY = "sb_publishable_APNI_POORI_KEY";async function verifyLicense() {
+
+const SUPABASE_KEY =
+"sb_publishable_ANOCZRuB-lJPVlIBrVoHyA_jbLiSG-D";
+
+async function verifyLicense() {
+
   const key = document.getElementById("licenseKey").value.trim();
   const message = document.getElementById("licenseMessage");
 
@@ -119,47 +127,69 @@ const SUPABASE_KEY = "sb_publishable_APNI_POORI_KEY";async function verifyLicens
   message.textContent = "Checking license...";
 
   try {
+
     const response = await fetch(
       SUPABASE_URL + "/rest/v1/rpc/verify_license",
       {
         method: "POST",
+
         headers: {
           "Content-Type": "application/json",
           "apikey": SUPABASE_KEY,
           "Authorization": "Bearer " + SUPABASE_KEY
         },
-        body: JSON.stringify({ license_input: key })
+
+        body: JSON.stringify({
+          p_license_key: key
+        })
       }
     );
 
+    const responseText = await response.text();
+
     if (!response.ok) {
-      throw new Error("Verification failed");
+      throw new Error(responseText);
     }
 
-    const result = await response.json();
+    const result = JSON.parse(responseText);
 
     if (result.valid === true) {
+
       message.textContent =
-        "License Verified! Welcome " + result.user_name;
+      "License Verified! Welcome " + result.user_name;
 
       document.getElementById("dashboard")
-        .classList.remove("hidden");
+      .classList.remove("hidden");
+
+      document.getElementById("licenseSection")
+      .classList.add("hidden");
+
     } else {
+
       message.textContent = "Invalid License Key!";
+
     }
 
   } catch (error) {
-    message.textContent = "Connection error. Check Supabase settings.";
+
+    message.textContent = "ERROR: " + error.message;
+
   }
+
 }
 
 function generateSignal() {
+
   const signals = ["UP", "DOWN", "WAIT"];
-  const random = Math.floor(Math.random() * signals.length);
+
+  const random =
+  Math.floor(Math.random() * signals.length);
 
   document.getElementById("signal").textContent =
-    signals[random];
+  signals[random];
+
 }
+
 </script>
 
 </body>
