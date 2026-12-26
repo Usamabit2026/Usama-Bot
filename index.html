@@ -106,7 +106,7 @@ Educational demo only. Not a real prediction.
 <script>
 const SUPABASE_URL =
 "https://urwacagrrbmusafjrlzr.supabase.co";
-             
+   body: JSON.stringify({ p_license_key: key })          
 const SUPABASE_KEY = "sb_publishable_APNI_POORI_KEY";async function verifyLicense() {
   const key = document.getElementById("licenseKey").value.trim();
   const message = document.getElementById("licenseMessage");
