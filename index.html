@@ -13,9 +13,10 @@ h1{color:#38bdf8;text-align:center}
 .card{background:#172438;padding:20px;border-radius:14px;margin:16px 0}
 input,select,button{width:100%;padding:13px;margin:8px 0;border:0;border-radius:8px;font-size:16px}
 button{background:#0284c7;color:white;font-weight:bold}
-.signal{font-size:36px;font-weight:bold;text-al<p class="status">USAMA BOT LIVE MARKET DASHBOARD</p>
+.signal{font-size:36px;font-weight:bold;text-align:center;margin:15px}
 .up{color:#22c55e}.down{color:#ef4444}.wait{color:#facc15}
 .status{text-align:center;color:#cbd5e1}
+.price{font-size:30px;text-align:center;color:#38bdf8;font-weight:bold}
 </style>
 </head>
 <body>
@@ -52,8 +53,12 @@ button{background:#0284c7;color:white;font-weight:bold}
 <option value="15">15 Minutes</option>
 </select>
 
+<p class="status">LIVE MARKET PRICE</p>
+<div class="price" id="price">--</div>
+<p class="status" id="priceStatus">Waiting for market data</p>
+
 <div class="signal wait" id="signal">WAIT</div>
-<p class="status" id="details">Waiting for market data</p>
+<p class="status" id="details">Verify license to begin analysis</p>
 
 <button onclick="analyze()">ANALYZE MARKET</button>
 <button onclick="confirmTrade()">CONFIRM MANUAL TRADE</button>
@@ -65,7 +70,7 @@ button{background:#0284c7;color:white;font-weight:bold}
 <p>RSI 14: <span id="rsi">--</span></p>
 <p>EMA 20: <span id="ema20">--</span></p>
 <p>EMA 50: <span id="ema50">--</span></p>
-<p class="status">Live indicator data not connected.</p>
+<p class="status">Historical candle data not connected.</p>
 </div>
 
 <div class="card">
@@ -74,16 +79,20 @@ button{background:#0284c7;color:white;font-weight:bold}
 <p class="status">Admin access requires secure server authentication.</p>
 </div>
 
-<p class="status">Educational tool. No guaranteed profits.
-Verify every trade independently.</p>
+<p class="status">
+Educational tool. No guaranteed profits.
+Verify every trade independently.
+</p>
 
 </div>
 
 <script>
 const SUPABASE_URL="https://urwacagrrbmusafjrlzr.supabase.co";
-const SUPABASE_KEY="PASTE_YOUR_SUPABASE_ANON_KEY";
+const SUPABASE_KEY="sb_publishable_ANOCZRuB-lJPVlIBrVoHyA_jbLiSG-D";
+const FUNCTION_URL=SUPABASE_URL+"/functions/v1/clever-handler";
 
 let verified=false;
+let refreshTimer=null;
 
 async function verifyLicense(){
  const key=document.getElementById("license").value.trim();
@@ -91,8 +100,9 @@ async function verifyLicense(){
 
  if(!key){msg.textContent="Enter license key";return;}
 
- msg.textContent="Checking license...";
  verified=false;
+ stopRefresh();
+ msg.textContent="Checking license...";
 
  try{
   const response=await fetch(
@@ -108,7 +118,7 @@ async function verifyLicense(){
    }
   );
 
-  if(!response.ok)throw new Error("Supabase connection failed");
+  if(!response.ok)throw new Error("License connection failed");
 
   const data=await response.json();
 
@@ -123,25 +133,75 @@ async function verifyLicense(){
  }
 }
 
-function analyze(){
- if(!verified){alert("Verify license first");return;}
+async function loadMarketPrice(){
+ if(!verified)return;
+
+ const symbol=document.getElementById("pair").value;
+ const priceBox=document.getElementById("price");
+ const status=document.getElementById("priceStatus");
+
+ status.textContent="Fetching market price...";
+
+ try{
+  const response=await fetch(FUNCTION_URL,{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json",
+    "apikey":SUPABASE_KEY
+   },
+   body:JSON.stringify({symbol:symbol})
+  });
+
+  const data=await response.json();
+
+  if(!response.ok||!data.price){
+   throw new Error(data.message||data.error||"Price unavailable");
+  }
+
+  priceBox.textContent=data.price;
+  status.textContent=symbol+" | Price received";
+
+ }catch(error){
+  priceBox.textContent="--";
+  status.textContent="Error: "+error.message;
+ }
+}
+
+async function analyze(){
+ if(!verified){
+  alert("Verify license first");
+  return;
+ }
+
+ stopRefresh();
 
  document.getElementById("signal").textContent="WAIT";
  document.getElementById("signal").className="signal wait";
  document.getElementById("details").textContent=
- "Live market feed not connected. No reliable prediction available.";
+ "Live price checking. No verified trading signal available.";
 
- document.getElementById("rsi").textContent="--";
- document.getElementById("ema20").textContent="--";
- document.getElementById("ema50").textContent="--";
  document.getElementById("tradeMsg").textContent="";
+
+ await loadMarketPrice();
+
+ refreshTimer=setInterval(loadMarketPrice,30000);
+}
+
+function stopRefresh(){
+ if(refreshTimer){
+  clearInterval(refreshTimer);
+  refreshTimer=null;
+ }
 }
 
 function confirmTrade(){
- if(!verified){alert("Verify license first");return;}
+ if(!verified){
+  alert("Verify license first");
+  return;
+ }
 
  document.getElementById("tradeMsg").textContent=
- "No live signal available. Manual trade not recommended.";
+ "No verified trading signal available. Do not trade based on price alone.";
 }
 </script>
 </body>
