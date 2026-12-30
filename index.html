@@ -3,244 +3,167 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>USAMA BOT</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;padding:18px;background:#0b1220;color:white;font-family:Arial}
-.container{max-width:520px;margin:auto}
-h1{color:#38bdf8;text-align:center}
-.card{background:#172438;padding:20px;border-radius:14px;margin:16px 0}
-input,select,button{width:100%;padding:13px;margin:8px 0;border:0;border-radius:8px;font-size:16px}
-button{background:#0284c7;color:white;font-weight:bold}
-.signal{font-size:36px;font-weight:bold;text-align:center;margin:15px}
-.up{color:#22c55e}.down{color:#ef4444}.wait{color:#facc15}
-.status{text-align:center;color:#cbd5e1}
-.price{font-size:30px;text-align:center;color:#38bdf8;font-weight:bold}
+body{background:#101827;color:white;font-family:Arial;margin:0;padding:18px}
+.container{max-width:600px;margin:auto}
+h1{text-align:center;color:#36d399}
+.card{background:#1e293b;padding:18px;border-radius:12px;margin:15px 0}
+input,select,button{width:100%;padding:13px;margin:7px 0;border:0;border-radius:7px;box-sizing:border-box}
+button{background:#10b981;color:white;font-weight:bold}
+.signal{text-align:center;font-size:32px;font-weight:bold;padding:15px}
+.green{color:#36d399}.red{color:#fb7185}.yellow{color:#facc15}
+small{color:#aab7c8}
 </style>
 </head>
 <body>
 <div class="container">
 <h1>USAMA BOT</h1>
-<p class="status">Trading Intelligence Dashboard</p>
+<p style="text-align:center">Trading Intelligence Dashboard</p>
 
-<div class="card">
-<h2>License Verification</h2>
+<div class="card" id="licenseBox">
+<h3>License Verification</h3>
 <input id="license" placeholder="Enter License Key">
 <button onclick="verifyLicense()">VERIFY LICENSE</button>
-<p id="licenseMsg"></p>
+<p id="licenseStatus"></p>
 </div>
 
-<div class="card">
-<h2>Market Analysis</h2>
+<div class="card" id="dashboard" style="display:none">
+<h3>Market Analysis</h3>
 
 <label>Currency Pair</label>
 <select id="pair">
-<option value="EUR/USD">EUR/USD</option>
-<option value="GBP/USD">GBP/USD</option>
-<option value="EUR/JPY">EUR/JPY</option>
-<option value="EUR/CAD">EUR/CAD</option>
-<option value="USD/JPY">USD/JPY</option>
-<option value="BTC/USD">BTC/USD</option>
-<option value="XAU/USD">XAU/USD</option>
+<option>EUR/USD</option>
+<option>GBP/USD</option>
+<option>USD/JPY</option>
+<option>EUR/JPY</option>
+<option>EUR/GBP</option>
+<option>USD/CHF</option>
+<option>AUD/USD</option>
+<option>USD/CAD</option>
+<option>NZD/USD</option>
+<option>EUR/CAD</option>
+<option>GBP/JPY</option>
+<option>XAU/USD</option>
 </select>
 
 <label>Timeframe</label>
-<select id="time">
+<select id="timeframe">
 <option value="1min">1 Minute</option>
 <option value="5min">5 Minutes</option>
-<option value="15min">15 Minutes</option>
 </select>
 
-<p class="status">INDICATIVE REFERENCE PRICE</p>
-<div class="price" id="price">--</div>
-<p class="status" id="priceStatus">Waiting for data</p>
-
-<div class="signal wait" id="signal">WAIT</div>
-<p class="status" id="details">Verify license to begin.</p>
-
 <button onclick="analyze()">ANALYZE MARKET</button>
-<button onclick="confirmTrade()">CONFIRM MANUAL TRADE</button>
-<p id="tradeMsg"></p>
-</div>
 
 <div class="card">
-<h2>Indicators</h2>
-<p>RSI 14: <span id="rsi">Not available</span></p>
-<p>EMA 20: <span id="ema20">Not available</span></p>
-<p>EMA 50: <span id="ema50">Not available</span></p>
-<p class="status" id="history">Waiting for analysis.</p>
+<small>LIVE MARKET PRICE</small>
+<h2 id="price">--</h2>
+<p id="updated">Waiting for data...</p>
+<div class="signal yellow" id="signal">WAIT</div>
+<p id="message">Market analysis pending.</p>
 </div>
 
-<div class="card">
-<h2>Admin Panel</h2>
-<p>License management through Supabase.</p>
-<p class="status">Admin access requires secure server authentication.</p>
+<h3>Indicators</h3>
+<p>RSI 14: <b id="rsi">--</b></p>
+<p>EMA 20: <b id="ema20">--</b></p>
+<p>EMA 50: <b id="ema50">--</b></p>
+<p>Data Source: Twelve Data</p>
+<p>Automatic refresh: 5 seconds</p>
 </div>
 
-<p class="status">
-Educational tool only. No guaranteed profits.
-No automatic trades are placed.
-</p>
+<p style="text-align:center"><small>Educational analysis only. No guaranteed profit.</small></p>
 </div>
 
 <script>
 const SUPABASE_URL="https://urwacagrrbmusafjrlzr.supabase.co";
 const SUPABASE_KEY="sb_publishable_ANOCZRuB-lJPVlIBrVoHyA_jbLiSG-D";
-const FUNCTION_URL=SUPABASE_URL+"/functions/v1/clever-handler";
 
-let verified=false;
-let lastSignal="WAIT";
+let timer=null;
+let busy=false;
 
 async function verifyLicense(){
  const key=document.getElementById("license").value.trim();
- const msg=document.getElementById("licenseMsg");
+ const status=document.getElementById("licenseStatus");
+ if(!key){status.textContent="Enter your license key";return;}
 
- if(!key){
-  msg.textContent="Enter license key";
-  return;
- }
-
- verified=false;
- msg.textContent="Checking license...";
+ status.textContent="Verifying...";
 
  try{
-  const response=await fetch(
-   SUPABASE_URL+"/rest/v1/rpc/verify_license",
-   {
-    method:"POST",
-    headers:{
-     "Content-Type":"application/json",
-     "apikey":SUPABASE_KEY,
-     "Authorization":"Bearer "+SUPABASE_KEY
-    },
-    body:JSON.stringify({p_license_key:key})
-   }
-  );
+ const response=await fetch(SUPABASE_URL+"/rest/v1/rpc/verify_license",{
+ method:"POST",
+ headers:{
+ "Content-Type":"application/json",
+ "apikey":SUPABASE_KEY,
+ "Authorization":"Bearer "+SUPABASE_KEY
+ },
+ body:JSON.stringify({p_license_key:key})
+ });
 
-  if(!response.ok){
-   throw new Error("License connection failed");
-  }
+ const result=await response.json();
 
-  const data=await response.json();
-
-  if(data && data.valid===true){
-   verified=true;
-   msg.textContent="License Verified! Welcome "+(data.user_name||"Usama");
-  }else{
-   msg.textContent="Invalid License Key!";
-  }
-
- }catch(error){
-  msg.textContent="Error: "+error.message;
+ if(result.valid===true){
+ status.textContent="License Verified! Welcome "+(result.user_name||"User");
+ document.getElementById("dashboard").style.display="block";
+ document.getElementById("licenseBox").style.display="none";
+ analyze();
+ }else{
+ status.textContent="Invalid or expired license";
+ }
+ }catch(e){
+ status.textContent="Connection error: "+e.message;
  }
 }
 
 async function analyze(){
- if(!verified){
-  alert("Verify license first");
-  return;
- }
+ if(busy)return;
+ busy=true;
 
  const pair=document.getElementById("pair").value;
- const timeframe=document.getElementById("time").value;
-
- const signalBox=document.getElementById("signal");
-
- signalBox.textContent="WAIT";
- signalBox.className="signal wait";
-
- document.getElementById("details").textContent="Analyzing...";
- document.getElementById("priceStatus").textContent="Checking...";
- document.getElementById("tradeMsg").textContent="";
-
- document.getElementById("price").textContent="--";
- document.getElementById("rsi").textContent="Not available";
- document.getElementById("ema20").textContent="Not available";
- document.getElementById("ema50").textContent="Not available";
+ const timeframe=document.getElementById("timeframe").value;
 
  try{
+ const response=await fetch(SUPABASE_URL+"/functions/v1/clever-handler",{
+ method:"POST",
+ headers:{
+ "Content-Type":"application/json",
+ "apikey":SUPABASE_KEY,
+ "Authorization":"Bearer "+SUPABASE_KEY
+ },
+ body:JSON.stringify({pair,timeframe})
+ });
 
-  if(pair!=="EUR/USD"){
-   throw new Error("Currently only EUR/USD is supported.");
-  }
+ const data=await response.json();
 
-  const response=await fetch(FUNCTION_URL,{
-   method:"POST",
-   headers:{
-    "Content-Type":"application/json",
-    "apikey":SUPABASE_KEY,
-    "Authorization":"Bearer "+SUPABASE_KEY
-   },
-   body:JSON.stringify({
-    pair:pair,
-    timeframe:timeframe
-   })
-  });
+ if(!data.success)throw new Error(data.error||"Market data unavailable");
 
-  const data=await response.json();
+ document.getElementById("price").textContent=data.price;
+ document.getElementById("rsi").textContent=Number(data.rsi14).toFixed(2);
+ document.getElementById("ema20").textContent=Number(data.ema20).toFixed(6);
+ document.getElementById("ema50").textContent=Number(data.ema50).toFixed(6);
 
-  if(!response.ok || data.success!==true){
-   throw new Error(data.message||"Analysis failed");
-  }
+ const signal=document.getElementById("signal");
+ signal.textContent=data.signal;
+ signal.className="signal "+(data.signal==="BUY"?"green":data.signal==="SELL"?"red":"yellow");
 
-  document.getElementById("price").textContent=data.price;
-  document.getElementById("priceStatus").textContent=
-   "EUR/USD | Reference price received";
+ document.getElementById("message").textContent=data.message;
+ document.getElementById("updated").textContent="Updated: "+new Date().toLocaleTimeString();
 
-  document.getElementById("rsi").textContent=
-   data.rsi14??"Not available";
-
-  document.getElementById("ema20").textContent=
-   data.ema20??"Not available";
-
-  document.getElementById("ema50").textContent=
-   data.ema50??"Not available";
-
-  const signal=String(data.signal||"WAIT").toUpperCase();
-
-  if(["UP","DOWN","WAIT"].includes(signal)){
-   signalBox.textContent=signal;
-   signalBox.className="signal "+signal.toLowerCase();
-   lastSignal=signal;
-  }else{
-   signalBox.textContent="WAIT";
-   signalBox.className="signal wait";
-   lastSignal="WAIT";
-  }
-
-  document.getElementById("details").textContent=
-   data.message||"Educational analysis only.";
-
-  document.getElementById("history").textContent=
-   "Data received successfully. RSI and EMA are not yet calculated.";
-
- }catch(error){
-
-  signalBox.textContent="WAIT";
-  signalBox.className="signal wait";
-  lastSignal="WAIT";
-
-  document.getElementById("details").textContent=
-   "Error: "+error.message;
-
-  document.getElementById("priceStatus").textContent=
-   "Connection or data unavailable";
-
-  document.getElementById("history").textContent=
-   "Analysis unavailable.";
+ }catch(e){
+ document.getElementById("message").textContent=e.message;
+ }finally{
+ busy=false;
  }
 }
 
-function confirmTrade(){
- if(!verified){
-  alert("Verify license first");
-  return;
- }
-
- document.getElementById("tradeMsg").textContent=
- "Manual confirmation only. No trade has been placed. Verify independently.";
+function startRefresh(){
+ if(timer)clearInterval(timer);
+ timer=setInterval(analyze,5000);
 }
+
+document.getElementById("pair").addEventListener("change",analyze);
+document.getElementById("timeframe").addEventListener("change",analyze);
+startRefresh();
 </script>
 </body>
 </html>
